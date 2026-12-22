@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipper Zero Pack — Interactive Directory</title>
+<style>
+  :root{
+    --bg:#0d0f12; --panel:#15181d; --panel2:#1c2027; --line:#2a2f38;
+    --ink:#e8eaed; --dim:#9aa3af; --faint:#6b7280;
+    --orange:#ff8200; --orange2:#ffb15e; --green:#39d98a; --red:#ff5d5d; --blue:#5aa9ff;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  a{color:var(--orange2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+  header.top{background:linear-gradient(180deg,#14171c,#0d0f12);border-bottom:1px solid var(--line)}
+  .hero{padding:26px 0 20px}
+  .badge{display:inline-block;background:var(--orange);color:#1a1200;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px}
+  h1{margin:12px 0 6px;font-size:26px;letter-spacing:-.01em}
+  .sub{color:var(--dim);max-width:720px}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:96px}
+  .stat b{display:block;font-size:20px;color:var(--orange2)}
+  .stat span{font-size:12px;color:var(--faint)}
+  .dlrow{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{background:var(--orange);color:#1a1200;font-weight:700;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-size:14px}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  nav.tabs{position:sticky;top:0;z-index:20;background:rgba(13,15,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .tabrow{display:flex;gap:4px;align-items:center;padding:8px 0}
+  .tab{padding:9px 15px;border-radius:9px;cursor:pointer;color:var(--dim);font-weight:600;font-size:14px;border:1px solid transparent;white-space:nowrap}
+  .tab:hover{color:var(--ink)}
+  .tab.active{background:var(--panel2);color:var(--ink);border-color:var(--line)}
+  .searchbox{margin-left:auto;flex:1;min-width:150px;max-width:380px;position:relative}
+  .searchbox input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:9px 12px 9px 34px;font-size:14px;outline:none}
+  .searchbox input:focus{border-color:var(--orange)}
+  .searchbox svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.6}
+  main{padding:22px 0 70px}
+  .notice{background:#241a0a;border:1px solid #4a3411;color:#f1c178;border-radius:12px;padding:11px 14px;font-size:13px;margin-bottom:20px}
+  section.view{display:none}
+  section.view.active{display:block}
+  .catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:8px}
+  .card .ic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--panel2);border:1px solid var(--line)}
+  .card h3{margin:2px 0 0;font-size:16px}
+  .card .cnt{font-size:12px;color:var(--orange2);font-weight:700}
+  .card p{margin:0;color:var(--dim);font-size:13px}
+  .card .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .pill{font-size:11px;color:var(--faint);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+  .pill.linky{cursor:pointer;color:var(--dim)}
+  .pill.linky:hover{color:var(--ink);border-color:var(--orange)}
+  h2.sec{font-size:18px;margin:28px 0 12px;display:flex;align-items:center;gap:10px}
+  h2.sec .line{height:1px;background:var(--line);flex:1}
+  .applist{columns:3;column-gap:16px}
+  @media(max-width:820px){.applist{columns:2}}
+  @media(max-width:540px){.applist{columns:1}}
+  .appitem{break-inside:avoid;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:0 0 10px;font-size:13px}
+  .appitem .n{font-weight:600}
+  .appitem .d{color:var(--faint);font-size:12px;margin-top:2px}
+  details.grp{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+  details.grp>summary{cursor:pointer;padding:12px 15px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  details.grp>summary::-webkit-details-marker{display:none}
+  details.grp>summary .c{color:var(--orange2);font-size:12px}
+  details.grp .body{padding:12px 15px;border-top:1px solid var(--line)}
+  .muted{color:var(--faint);font-size:12px}
+  /* tutorials */
+  .tutnav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .tutnav .pill.linky{font-size:13px;padding:6px 12px}
+  .tut{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:18px}
+  .tut h3{margin:0 0 4px;font-size:18px;color:var(--orange2)}
+  .tut .why{color:var(--dim);font-size:13px;margin:0 0 16px}
+  .steps{display:flex;flex-direction:column;gap:14px}
+  .step{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:start}
+  @media(max-width:620px){.step{grid-template-columns:1fr}}
+  .step .num{position:absolute;margin:-8px 0 0 -8px;background:var(--orange);color:#1a1200;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+  .screen{position:relative}
+  .step .txt b{color:var(--ink)}
+  .step .txt{color:var(--dim);font-size:14px}
+  .legal{font-size:12px;color:var(--faint);border-top:1px dashed var(--line);margin-top:14px;padding-top:12px}
+  footer{color:var(--faint);font-size:12px;border-top:1px solid var(--line);padding:18px 0;text-align:center}
+  .empty{color:var(--faint);padding:30px;text-align:center}
+  mark{background:var(--orange);color:#1a1200;border-radius:3px;padding:0 2px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap hero">
+    <span class="badge">Flipper Zero · Momentum</span>
+    <h1>Pack Directory &amp; Field Guide</h1>
+    <div class="sub">Everything in your Flipper pack, sorted by the app that uses it, with plain-English notes on what each thing is for — plus step-by-step tutorials. Use the search box to find anything.</div>
+    <div class="stats" id="stats"></div>
+    <div class="dlrow">
+      <a class="btn" href="https://raw.githubusercontent.com/bert386/mccreate/flipper-pack/flipper-all-apps.zip">Download apps pack (43 MB)</a>
+      <span class="muted">258 Momentum apps + UberGuidoZ collection + data (IR, Sub-GHz, NFC, BadUSB, music)</span>
+    </div>
+  </div>
+  <nav class="tabs"><div class="wrap"><div class="tabrow">
+    <div class="tab active" data-view="directory">Directory</div>
+    <div class="tab" data-view="apps">Apps</div>
+    <div class="tab" data-view="tutorials">Tutorials</div>
+    <div class="tab" data-view="about">About</div>
+    <div class="searchbox">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Search apps, categories, tutorials…" autocomplete="off">
+    </div>
+  </div></div></nav>
+</header>
+
+<main class="wrap">
+  <div class="notice">⚠️ Use responsibly: only read, copy or transmit signals from devices you own or are explicitly authorised to test. Many items here are dual-use security tools provided for education and authorised testing.</div>
+
+  <section class="view active" id="view-directory">
+    <h2 class="sec">Data &amp; resources <span class="line"></span></h2>
+    <div class="catgrid" id="datagrid"></div>
+  </section>
+
+  <section class="view" id="view-apps">
+    <div id="appsroot"></div>
+  </section>
+
+  <section class="view" id="view-tutorials">
+    <div class="tutnav" id="tutnav"></div>
+    <div id="tutroot"></div>
+  </section>
+
+  <section class="view" id="view-about">
+    <div class="tut">
+      <h3>About this pack</h3>
+      <p class="why">A tidied, re-sorted build of community Flipper Zero resources for Momentum firmware.</p>
+      <div class="steps" id="aboutbody"></div>
+    </div>
+  </section>
+
+  <div class="empty" id="noresults" style="display:none">No matches. Try another word.</div>
+</main>
+<footer>Built for personal/educational use · Data re-sorted from the UberGuidoZ collection &amp; the Momentum mntm-012 release · Illustrations are stylised, not photos of your device.</footer>
+
+<script type="application/json" id="manifest">{"data": {"infrared": {"libraries": ["ac.ir", "audio.ir", "fans.ir", "projectors.ir", "tv.ir", "with-raw-data-tv.ir"], "ir_remote_maps": 5}, "subghz": {"categories": [{"name": "AOK_AC114-01_WirelessControl", "count": 3}, {"name": "Adjustable_Beds", "count": 22}, {"name": "Air_Filtration", "count": 3}, {"name": "Cable_Satellite_Boxes", "count": 32}, {"name": "Ceiling_Fans", "count": 356}, {"name": "Cooker_Hoods", "count": 12}, {"name": "Customer_Assistance_Buttons", "count": 27}, {"name": "DEFCON32_Bracelet (FREE-WILi)", "count": 12}, {"name": "Door_Entry_Motion_Sensor_Chimes", "count": 1}, {"name": "Doorbells", "count": 81}, {"name": "Fans", "count": 4}, {"name": "Fog_Machine", "count": 2}, {"name": "Garages", "count": 169}, {"name": "Gas_Sign", "count": 23}, {"name": "Gates", "count": 981}, {"name": "Handicap", "count": 7}, {"name": "LED", "count": 346}, {"name": "Misc", "count": 181}, {"name": "Motion_Sensors", "count": 5}, {"name": "Multimedia", "count": 90}, {"name": "PMR446_ring_subghz", "count": 16}, {"name": "Pocsag", "count": 2}, {"name": "Projection_Screens", "count": 3}, {"name": "Remote_Outlet_Switches", "count": 179}, {"name": "Restaurant_Pagers", "count": 287}, {"name": "Ring_LPD_channels", "count": 69}, {"name": "Sleep_Files", "count": 13}, {"name": "Smart_Home_Remotes", "count": 10}, {"name": "Smoke_Alarm", "count": 1}, {"name": "Thermostat", "count": 2}, {"name": "TouchTunes", "count": 8199}, {"name": "Training_Collars", "count": 66}, {"name": "Vacuum", "count": 6}, {"name": "Vehicles", "count": 35}, {"name": "Weather_stations", "count": 39}, {"name": "eFamily_Key_Finder", "count": 6}], "total": 11290, "playlists": 29}, "nfc": {"total": 20}, "badusb": {"collections": [{"name": "BadUSB-MarkCyber", "count": 5}, {"name": "Bombs", "count": 29}, {"name": "Bookmark-Hog", "count": 1}, {"name": "Copy-And-Waste", "count": 1}, {"name": "Discord_FAQ", "count": 4}, {"name": "FLIZZ3R", "count": 4}, {"name": "History-Pig", "count": 1}, {"name": "InfoSecREDD_Payloads", "count": 1}, {"name": "MacOS-narstybits", "count": 107}, {"name": "NullSec-BadUSB", "count": 25}, {"name": "Pwn-Drive", "count": 1}, {"name": "Screen-Shock", "count": 1}, {"name": "UNC0V3R3D-BadUSB-Collection", "count": 86}, {"name": "Water-UnMark", "count": 1}, {"name": "Windows_MacOS_ascii-live_CMD_Rickroll", "count": 2}, {"name": "Zero-Lazagne", "count": 1}, {"name": "chromeOS", "count": 13}, {"name": "emptythevoid-BadUSB", "count": 36}, {"name": "s4dic - BadUSB", "count": 1}], "loose": 47, "total": 367}, "music": {"groups": [{"name": "Arcade_Tones", "count": 182}, {"name": "Original_Files", "count": 168}, {"name": "RTTTL_DUMP", "count": 10901}, {"name": "Theme_Songs", "count": 206}, {"name": "flipnoise", "count": 1}], "total": 11458}, "unirf": {"total": 20}, "esp_flasher": {"firmware": ["Evil Portal/Evil Portal WROOM.bin", "Evil Portal/Evil Portal WiFi Board or S2.bin", "Marauder/Marauder Flipper or WROVER.bin", "Marauder/Marauder S3.bin", "Marauder/Marauder WROOM.bin"]}}, "apps": {"momentum": {"Bluetooth": ["ble_spam", "bt_trigger", "findmy", "hid_ble", "pc_monitor"], "GPIO": ["air_mouse", "avr_isp", "blackhat", "camera_suite", "co2_logger", "coleco", "dap_link", "esp32_wifi_marauder", "esp8266_deauther", "esp8266_ifttt_virtual_button", "esp8266_wifi_deauther_v2", "esp_flasher", "eth_troubleshooter", "evil_portal", "flashlight", "flip_downloader", "flip_library", "flip_map", "flip_social", "flip_tdi", "flip_telegram", "flip_trader", "flip_weather", "flip_wifi", "flip_world", "flipboard_blinky", "flipboard_keyboard", "flipboard_signal", "flipboard_simon", "flipper_atomicdiceroller", "flipper_geiger", "flipper_spi_terminal", "flipperscope", "fm_radio", "fmtx_app", "free_roam", "ghost_esp", "gpio", "gpio_badge", "gpio_controller", "gpio_explorer_app", "gpio_reader_a", "gpio_reader_b", "gpio_sentry_safe", "gps_nmea", "hc_sr04", "i2ctools", "ina_meter", "lightmeter", "longwave_clock", "magspoof", "malveke_gb_cartridge", "malveke_gb_emulator", "malveke_gb_link_camera", "malveke_gb_live_camera", "malveke_gb_photo", "malveke_gba_cartridge", "malveke_pin_test", "mayhem_camera", "mayhem_marauder", "mayhem_morseflash", "mayhem_motion", "mayhem_nannycam", "mayhem_qrcode", "nearby_files", "nrf24batch", "nrf24channelscanner", "nrf24mousejacker", "nrf24scan", "nrf24sniff", "pokemon", "radar_scanner", "signal_generator", "spi_mem_manager", "swd_probe", "timelapse", "uart_terminal", "unitemp", "uv_meter_as7331", "vgm_air_mouse", "video_game_module_tool", "wardriver", "web_crawler", "wifi_scanner", "wii_ec_anal", "wire_tester"], "Games": ["4inrow", "air_arkanoid", "air_labyrinth", "arkanoid", "asteroids", "blackjack", "bomberduck", "chess", "color_guess", "doom", "flappy_bird", "flipper_pong", "game15", "game_2048", "gameoflife", "geometry_flip", "heap_defence", "jetpack_joyride", "laser_tag", "minesweeper_redux", "multi_dice", "pinball0", "quadrastic", "reversi", "roots_of_life", "rubiks_cube_scrambler", "scorched_tanks", "simon_says", "slotmachine", "snake20", "solitaire", "t_rex_runner", "tama_p1", "tanks", "tetris", "tictactoe", "umpire_indicator", "videopoker", "yapinvaders", "yatzee", "zombiez"], "Infrared": ["flame_rng", "flipper_xremote", "hitachi_ac_remote", "infrared", "ir_intervalometer", "ir_remote", "ir_scope", "lidar_emulator", "midea_ac_remote", "mitsubishi_ac_remote", "xbox_controller", "xremote"], "Media": ["bpm_tapper", "etch", "flizzer_tracker", "fmatrix", "fzspground", "image_viewer", "metronome", "morse_code", "music_player", "paint", "text2sam", "tuning_fork", "usb_midi", "video_player", "wav_player"], "NFC": ["ami_tool", "cyborg_detector", "metroflip", "mfc_editor", "mfkey", "mifare_fuzzer", "nfc", "nfc_apdu_runner", "nfc_eink", "nfc_login", "nfc_magic", "nfc_maker", "nfc_playlist", "passy", "picopass", "saflip", "seader", "seos", "weebo"], "RFID": ["em4100_generator", "fuzzer_rfid", "lfrfid", "simultaneous_rfid_reader", "t5577_multiwriter", "t5577_writer", "uhf_rfid"], "Scripts": [], "Sub-GHz": ["chief_cooker", "esubghz_chat", "flipper_share", "fmf_to_sub", "hc11_modem", "meal_pager", "pocsag_pager", "protoview", "radio_scanner", "rolling_flaws", "spectrum_analyzer", "sub_analyzer", "subghz_bruteforcer", "subghz_fap", "subghz_playlist", "subghz_playlist_creator", "subghz_remote", "subghz_scheduler", "tpms", "weather_station"], "Tools": ["bad_kb", "barcode_app", "caesar_cipher", "calculator", "can_tools", "cntdown_tim", "combo_cracker", "counter", "dtmf_dolphin", "flip_crypt", "flipbip", "flipp_pomodoro", "hex_editor", "hex_viewer", "iconedit", "key_copier", "multi_converter", "nfc_rfid_detector", "nightstand", "passgen", "programmercalc", "qrcode", "quac", "resistors", "tasks", "text_viewer", "tone_gen", "totp", "upython", "voltcalc_app"], "USB": ["hid_usb", "ldtoypad", "mass_storage", "portal_of_flipper", "u2f", "usb_ccb", "xinput_controller"], "iButton": ["fuzzer_ibtn", "ibutton", "ibutton_converter"], "assets": ["about", "bt_settings", "clock_settings", "desktop_settings", "expansion_settings", "input_settings", "js_app", "momentum_app", "notification_settings", "passport", "power_settings", "storage_settings", "system_settings"]}, "uberguidoz": {"RogueMaster": {"categories": {"Bluetooth": ["android_keyboard_bridge", "anki_remote", "ble_beacon", "ble_clicker", "ble_clipboard", "ble_spam", "bluetooth_bridge", "bt_trigger", "bthome", "claude_buddy", "claude_remote_ble", "codex_meter", "cookie_clicker", "droidbeacon", "f0_claude_remote", "findmy", "flight_monitor", "fliptok_live_chat", "govee_control", "hid_ble", "kindle_click", "kota", "magicband_plus_lights", "nerd_eacs", "now_playing", "password_keyboard", "pc_health_remote", "pc_monitor", "remote_kodi", "wiim_remote"], "GPIO": ["24cxxprog", "401_digilab", "401_light_msg", "5ghost_wifi_lab", "air_arkanoid", "air_labyrinth", "air_stats", "airrounds", "alcohol_sensor", "analog_output", "argus", "atomicdiceroller", "aura", "avr_flasher", "avr_updi", "azerty_mouse_jacker", "batch", "battery_checker", "bh1750_lightmeter", "blackhat", "ble_killer", "ble_scanner", "bme280_vario", "bme680", "bmi160_air_mouse", "bt_audio", "bunnyconnect", "busterman_decoder", "c5_lab", "cam_camera", "cam_marauder", "cam_morse_flasher", "cam_motion", "cam_nannycam", "cam_qrcode", "camera", "camera_suite", "can_commander", "can_transceiver", "canbus", "canbus_attack_app", "canfdhs", "canonivm", "catdriver", "channel_scan", "co2_logger", "coffee_eeprom", "continuity", "dap_link", "deauther", "delfyrtl", "digimon_fcom", "drmosfet_can", "e220_lora_config", "enc_reader", "esp32_gravity", "esp_flasher", "eth_troubleshooter", "ethernet_enc28j60", "evil_ble", "evil_bw16", "evil_portal", "fake_chip_detector", "fencing_testbox", "finscope", "flashlight", "flip_downloader", "flip_gemini", "flip_library", "flip_map", "flip_rpi", "flip_social", "flip_telegram", "flip_trader", "flip_weather", "flip_wifi", "flip_world", "flipagotchi", "flipboard_blinky", "flipboard_keyboard", "flipboard_signal", "flipboard_simon_rm", "flipdeflock", "flipper_blinker", "flipper_http", "flipper_lrf", "flipper_wifi_census", "flipper_wifi_radio", "flipperlog", "flippy_temp", "fm_radio", "fmradio_controller_pt2257", "fmtx_app", "fn_test", "free_roam", "fz_nrf24_jammer", "gas_sensor", "gb_printer", "gemini_ia", "ghost_esp", "ghost_tracker", "ghosttag", "ghostwatch", "ghouls", "glitch_trigger", "gotchiflip", "gpio", "gpio_7segment_output", "gpio_badge", "gpio_controller", "gpio_explorer", "gpio_freq_counter", "gpio_intervalometer", "gpio_logic_analyzer", "gpio_pins_reader", "gpio_reader_b", "gpio_rgb_led", "gpio_sentry_safe", "gpio_wi2c", "gps_nmea_marauder", "gps_track", "gs1_rfid_parser", "hc11_modem", "hc_sr04_dist_sensor", "hermes", "hotspot_arcade", "i2c_bms_reader", "i2c_explorer", "i2c_screens", "i2c_tools", "i2c_tools_cli", "ifttt_button", "ina_meter", "j305_geiger_coutner", "lan_tester", "lasercat", "ld2410_human_detector", "led_ring_matrix_studio", "lgt_isp", "logic_analyzer", "longwave_clock", "lora_app", "lora_terminal", "loradar_app", "loratalk", "magspoof", "malveke_gb_cartridge", "malveke_gb_emulator", "malveke_gb_link_camera", "malveke_gb_live_camera", "malveke_gb_photo", "malveke_gba_cartridge", "malveke_pin_test", "marauder_gui", "max31855", "meshcore_cfg", "mh_z19_co2_sensor", "mhz19_uart", "modbus", "moisture_sensor", "mouse_jacker", "mouse_jacker_ms", "mr60fda_radar", "mx2125_accelerometer", "nearby_files", "nest_bridge", "nmea_gps", "noptel_lrf_sampler", "nrf24_jammer", "nrf24_monitor", "nrf24tool", "oscilloscope", "osm_logger", "package_tracker", "pet_thermometer", "pingequa_rf_toolkit", "pir_hc_sr501_alarm", "pkmn_battle", "plantower_pmsx003_sensor_reader", "pokemon_trading", "postman", "pot_tester", "pwnpal", "radar_scanner", "radiation_sensor", "radio", "rayhunter_client", "rc2014_coleco", "rcwl_0516_motion_sensor", "rogue_ap_detector", "scanner", "sd_spi_app", "serial_chat", "servo_motor", "servo_tester_plus", "servotester", "servotester2", "sh1106_test", "si4713tuner", "signal_generator", "sigroam", "sim800", "simultaneous_rfid_reader", "sio2flip", "sleep_counter", "smart_home", "sniffer", "sniffer_ms", "spi_flash_dump", "spi_mem_manager", "spi_terminal", "ssd1306_test", "ssh_runner", "stepcounter", "strobometer", "swd_probe", "telink_sws", "temp_sensors_reader", "tesla_mod", "thermometer", "tile_scanner", "trident", "uart_echo", "uart_logger", "uart_pong", "uart_sniff", "uart_terminal", "ublox", "uhf_expansion", "uhf_rfid", "usping_dist_sensor", "uv_meter_as7331", "veml7700luxmeter", "vgm_air_mouse", "vgm_game_remote", "video_game_module_console", "video_game_module_tool", "vl6180x", "vl6180x_pong", "volt_probe", "walkman", "wardriver", "water_sensor_reader", "wav_recorder", "wch_swio_flasher", "web_crawler", "wendigo", "wiegand_reader", "wifi_deauther_v2", "wifi_hunter", "wifi_internet_watch", "wifi_mapping", "wifi_marauder", "wifi_scanner", "wii_ec_analyzer", "wildboar_link", "wire_tester", "wol_flipper", "ws2812b_tester_app", "xbox_postcode_reader", "yrm100x_pro", "yuricable_pro_max", "z5flip", "zeromesh"], "Games": ["1d_pacman", "2048", "2048_improved", "4_in_a_row", "99", "apple_grabber", "archanoid_chess", "arddrivin", "ardugolf", "arduventure", "arduventure_ex", "arkanoid", "asteroids", "avocado_zero", "banana", "beepback", "bitpal", "blackjack", "blackjack_rg", "bomberduck", "bomberfox", "bounce", "brainy", "bzzbzz", "carjacker", "catacombs", "celebrity", "cell_lab", "checkers", "chess", "chess_clock", "cidr_challenge", "cigarette", "citybloxx", "cobalt_dungeon_zero", "cognizantflipper", "color_guess", "connect_wires", "countdown", "cribbage_calc", "crossy_road", "deadzone", "decision_maker", "dice_rm", "digipet", "digital_kaleidoscope", "dnd_dice_app", "dndadventure", "dndbackup", "dndbestiary", "dndcharactersheet", "dndcombat", "dndgrants", "dndinitiative", "dndinventory", "dndjournal", "dndolphins", "dndspellbook", "dolphin_dash", "doom", "dopewars", "dragotchi", "drifter", "dvd_bouncer", "eightball", "elementis_zeta", "etchasketch", "executor_keychain", "fighterjet", "five_nights_at_flippers", "flappy_bird", "flight_assault", "flipcraft", "flipjump", "flipper_deal_with_it", "flipper_hero", "flipperpose", "flippy_road", "fliprogue", "fmatrix", "fortune_cookie", "fortune_spinner", "furious_birds", "game15", "gameboy", "gameoflife", "gauntlet", "geometry_dash", "grimoire", "grokadven", "gta_vi_companion", "guess_the_number", "guess_the_number_prevo", "gurpil", "hangman", "hanoi_towers", "hazke", "heap_defence", "hirn", "hit_the_number", "holdem", "hunter_flipper", "impostor", "infinite_tic_tac_toe", "insults", "ironwyrm", "jetpack", "jokeri", "jumping_pawns", "kcline", "keilerei", "lanternfall", "laser_tag", "lettercade", "lifecounter", "lofz", "loteria_zero", "mancala", "mandelbrotset", "matagotchi", "maze3d", "microcity", "microtd", "mind_probe", "minesweeper", "minesweeper_redux", "mode7_demo", "monster_slayer", "montyhall", "moon_lander", "morse_master", "morse_trainer", "multi_counter", "myblab", "nah2nah3", "nfc_rpg", "nu_pogodi", "nw_crawl", "optimal_blackjack", "oregon_trail", "p1x_adventure", "p1x_network_defender", "p1x_your_own_adventure", "pacman", "paint", "panis", "paper_plane", "partition_panic", "pinball0", "platformer_game", "pocket_battle", "pod", "pong", "portal_putt", "princeofarabia", "princeofarabia_ex", "puck", "pushfold", "quadrastic", "questions", "race", "race_game", "reaction_time", "reaction_time_luvrltop", "reactiontest", "reversi", "rock_paper_psychic", "rock_paper_scissors", "rock_paper_scissors_2", "rock_paper_scissors_3", "roots_of_life", "roulette", "rubiks_cube_scrambler", "rush_hour", "scorched_tanks", "secret_toggle", "simon_says", "slotmachine", "slots", "snake", "snake20", "sokoban", "solitaire", "space_impact", "space_invaders", "spaceimpactii", "spectre", "stack_attack", "stack_game", "stratagem", "stratahero", "sudoku", "super_chip", "swimmy_fish", "tama_p1", "tanks", "tarot", "tetris", "tetris_modern", "tic_tac_toe_multi", "tictactoe", "trex_runner", "trivia_zero", "twentyq", "ultimate_tic_tac_toe", "umpire_indicator", "vexed", "videopoker", "volorsavanna", "wave", "wolfenduino", "yapinvaders", "yatzee", "yulia_cats", "zero", "zombiez"], "Infrared": ["ac_detector", "ac_fujitsu_general_indoor_ir_remote", "ballu_ac_remote", "carrier_ac_remote", "coolix_ac_remote", "cross_remote", "daikin64_ac_remote", "daikin_ac_remote", "delonghi_ac_remote", "fire_string", "flame_rng", "flip_rob", "flipirfreq", "flipper_share_ir", "flippertag", "fujitsu_ac_remote", "gbhobbytech_ac_multi_remote", "goodweather_ac_remote", "gree_ac_remote", "haier_ac", "haier_ac_remote", "hhb_ir_app", "hitachi_ac_remote", "htw_ac_remote", "infrafi", "infrared", "infrared_playback", "ir_builder", "ir_decoder", "ir_identifier", "ir_intervalometer", "ir_jammer", "ir_mouse", "ir_raw_edit", "ir_remote", "ir_remote_maker", "ir_school", "ir_scope", "ir_signal_generator", "ir_transfer", "irblaster", "irpad", "kelon_ac_remote", "kelvinator_ac_remote", "lasko_automator", "led_remote", "lg_ac_remote", "lidar_emulator", "midea_ac", "midea_ac_remote", "midea_ac_remote_full", "miele_scout", "mitsubishi_ac_remote", "mitsubishi_ac_remote_full", "mitsubishi_ac_remote_new_protocol", "mitsubishi_heavy_ac_remote", "neoclima_ac_remote", "netflixtvremote", "nyx", "onkyo_remote", "panasonic_ac_remote", "pause_timer", "polk_magnifimini_remote", "remote_doctor", "roku_app", "samsung_ac_remote", "samsung_ac_remote_full", "tama_connect", "tcl_ac_remote", "timed_remote", "toshiba_ac_remote", "tv_off", "tv_remote", "wanbo_rc", "xbox_controller", "xremote"], "Main": ["archive_browser", "dab_timer", "js_app"], "Media": ["ai_composer", "atm", "bible_bsb", "bpm_tapper", "dvd_screensaver", "ear_trainer", "fart", "flipperfire", "flizzer_tracker", "fmf2usb_midi", "guido", "guitar_chords", "handpan_chords", "image_scroller", "image_viewer", "karl_edio", "metronome", "midi_player", "midi_rx", "midiocarina", "morse_code", "mp3_player", "music_beeper", "music_player", "music_tracker", "ocarina", "piano", "sam", "sam_no", "sam_wtf", "sam_yes", "snowflake", "space_playground", "step_seq", "taiko_player", "text2sam", "theme_player", "tuning_fork", "video_player", "wav_player"], "NFC": ["aic", "ami_tool", "amiibo_emulator", "badge_audit", "badge_wallet", "bambu_rfid", "biovault", "cepas_reader", "cfs_tag_writer", "cfs_tag_writer_plus", "chaos_id", "cogs_mikai", "cyborg_detector", "dfc", "eki_log", "emrtd", "emv_reader", "filter_scout", "flibuddy", "flipper_share_nfc", "freestyle_libre_cgm", "ghostbook", "identity", "iso15693_nfc_writer", "keytool", "metroflip", "mfc_editor", "mfdesfire_auth", "mfkey", "mfp_reader", "miband_nfc", "mifare_fuzzer", "mizip_balance_editor", "mtools", "networking_nfc_qr_app", "nfc", "nfc_apdu_runner", "nfc_apdu_spy", "nfc_canary", "nfc_comparator", "nfc_compare", "nfc_detector", "nfc_dict_manager", "nfc_eink", "nfc_figure_browser", "nfc_fuzzer", "nfc_keyboard", "nfc_login", "nfc_magic", "nfc_maker", "nfc_playlist", "nfc_qr_presenter", "nfc_relay", "nfc_sniffer", "nfc_stock_manager", "nfc_tools", "nfc_usb_bridge", "nfcurl", "openprinttag", "passy", "payto", "picopass", "saflip", "seader", "seos", "sli_writer", "sniffer_card", "specter", "t_union_master", "tag_duplicate", "tommybox_capture", "tonuino_writer", "tullave", "u2f_over_nfc", "udecard", "uid_brute_smarter", "uk_mbirth_sonicare", "ulcbrute_opt", "ulcfkey", "ulcfkey_next", "ulcfkey_recovery", "ulcrelay", "uulm_card_zero", "value_block_editor", "vb_migrate", "vk_thermo", "warden", "weebo", "xiaomi_filter_reset"], "RFID": ["dcf77", "dcf77_clock_spoof", "em4100_key_generator", "fdxb_maker", "flipper_letterbeacon", "flipper_share_rfid", "h10301_writer", "k2_rfid", "key_wizard", "kyberwrite", "lfrfid", "nfc_rfid_detector", "proxmark5", "rfid_duplicates", "rfid_fuzzer", "rfid_maker", "rfid_metal_detector", "t5577", "t5577_multiwriter", "t5577_writer", "varta"], "Settings": ["about", "animation_switcher", "bt_settings", "cfw_app", "clock_settings", "desktop_settings", "expansion_settings", "gauge_tool", "input_settings", "namechanger", "notification_settings", "passport", "power_settings", "storage_settings", "system_settings", "theme_manager"], "Sub-GHz": ["allstar_firefly", "aprstx", "bleepsentry", "cerberus", "chief_cooker", "clayloop", "dooya_remote", "dstar_hotspot", "ducobox", "esubghz_chat", "flipper_share", "fmf_to_sub", "fmtx", "freq_analyzer_ext", "frsscan", "genie_record", "ham_scanner", "lora_detect_rx", "marmalade_app", "mdc1200", "meal_pager", "morse_beacon", "morse_flipper", "morse_radio_tx", "nice_o_code", "nissan_dashboard", "openshock_app", "pocsag_pager", "pocsag_tx", "proto_pirate", "protoview", "radio_scanner", "remote_analyzer", "remote_caixianlin", "rf_studio", "rfidentifier", "rfsurvey", "rollcall", "rolling_flaws", "rs41_tracker", "secplus_pin", "seed_capturer", "shapshup", "signal_school", "simu_hz_monitor", "smart_meter_monitor", "spectrum_analyzer", "sub_analyzer", "sub_dup_finder", "subghz", "subghz_add_manually", "subghz_bruteforcer", "subghz_jammer_detect", "subghz_keystore_decryptor", "subghz_playlist", "subghz_playlist_creator", "subghz_raw_edit", "subghz_remote_refactored", "subghz_scheduler", "subghz_spectrum", "subghz_toolkit", "subghz_wardriving", "subhound", "telecrane_remote", "tone_tx", "tpms", "tpms_bridge", "tpmse", "universal_tpms_dashboard", "walkie_talkie", "weather_station", "wildboar_lab", "wmbus_decoder", "wmbuster"], "Tools": ["access_audit", "air_level", "alcohol_calc", "analog_clock", "anim_previewer", "answer_book", "api_caller", "appsearch", "bad_kb", "barcode_app", "big_clock", "blackjack_counter_21", "blinker", "brainfuck", "breach_map", "c_book", "caesar_cipher", "cal_weeks", "calculator", "calendar", "can_tools", "chronometer", "ck42x_passvault", "ck42x_wakeup", "cli_gui", "clock_led", "clock_o_dial", "clockv1", "coach_watch", "cocktail_book", "codex_quotas", "combo_cracker", "count_down_timer", "counter", "crypto_dict", "cube_timer", "debug_mode", "device_info", "disney_toolbox", "docviewlite", "drop_detect_live", "dtmf_dolphin", "e6b_flight_computer", "embraco_starter", "enigma", "ereader", "eye_saver", "fap_boilerplate", "faraday", "fast_js_app", "fcc_id_lookup", "financial_calc", "flauncher", "flip_crypt", "flipbip", "flipfetch", "flipflash", "fliplock", "flipnote", "fliport", "flippar", "flipper95", "flipper_aid", "flipper_ascii", "flipper_elements", "flipper_lotto", "flipper_printer", "flipper_wedge", "flipperpwn", "flipperzero_clock", "flipwind", "flo_tracker", "fordradiocode", "fusezero", "fzreader", "gnomishtool", "habit_flow", "hamcram", "hanzi_cards", "hex_editor", "hex_viewer", "hyper_focus_calc", "iconedit", "id_card", "internet_bridge", "internet_time_screen", "key_copier", "key_copier_italia", "kneeflip_rehab", "knit_counter", "led_pulsator", "lightning_distance", "lishi", "listem", "math_wiz", "mayan_decoder", "mitzi_tyaid", "moon_phases", "motion_lab", "multi_converter", "multi_tally", "multitimerext", "net_calculator", "network_subnet", "nickname_generator", "nightstandclock", "notes", "nvtop_view", "orgasmotron", "paranoia", "password_generator", "password_manager", "period_tracker", "persian_calendar", "pet_your_dolphin", "plugin_demo", "pocket_chords", "pocket_cvss", "pocketlab", "pomodoro2", "pomodoro_timer", "prime_factors", "programmercalc", "pulse_bpm", "qrcode", "qrcode_generator", "quac", "quadratic_solver", "rainbow_led", "reality_clock", "resistance_calculator", "roman_decoder", "rosetta", "rot13", "rubiks_timer", "san_morse", "sd_info", "segment_clock", "sigdiary", "skeleton_app", "skid_city", "smack_my_dolphin_up", "smartra", "smoke_free", "solar_compass", "space_travel_calculator", "spindle_calc", "staff_timeclock", "stopwatch_flipper", "sub_counter", "survival_manual", "tagtinker", "talk_timer", "tasks", "tea_timer", "techart_calendar", "telemetro", "text_viewer", "time_dilation_calc", "time_tracker", "timer_app", "tone_gen", "totp", "tree_ident", "tricorder", "unbank_ln_qr", "upython", "vaultflipper", "vin_decoder", "voltcalc_app", "voyah_pass", "wikiflip", "zerofido", "zoom_remote"], "USB": ["bad_duck3", "badusb_msc", "badusb_ph", "badusb_pro", "barcode_scannere", "bettermouse", "ccid_emulator", "ccid_test", "chameleon_ultra", "claude_remote_usb", "click_recorder", "clippy", "controller_ducky", "flip_tdi", "flipbase", "flipdeck", "flippass", "flipper_track", "gatekeeper", "gitphin", "ham_text", "hid_exfil", "hid_usb", "hidtransfer", "jayx", "jiggler", "keylogger", "ldtoypad", "mass_storage", "mousejiggler", "mtp", "pc_monitor_usb", "phone_kb", "portal_of_flipper", "sd_mounter", "switch_controller", "u2f", "usb_ccb", "usb_cdrom", "usb_floppy", "usb_hid_autofire", "usb_i2s", "usb_midi", "usb_midi_capturing", "usb_purplecheck", "xinput_controller", "zero_buster"], "iButton": ["dallas_tester", "flipper_share_ibutton", "ibutton", "ibutton_converter", "ibutton_fuzzer"]}}, "Unleashed": {"categories": {"Bluetooth": ["ble_spam", "bt_trigger", "btremote_kodi", "findmy", "hid_ble", "pc_monitor"], "GPIO": ["air_mouse", "airmon", "avr_isp", "bc_scanner", "camera", "camera_suite", "coffee_eeprom", "coleco", "dap_link", "esp32_wifi_marauder", "esp8266_deauther", "esp8266_ifttt_virtual_button", "esp8266_wifi_deauther_v2", "esp_flasher", "eth_troubleshooter", "evil_portal", "flashlight", "flipagotchi", "flipper_atomicdiceroller", "flipper_geiger", "flipperscope", "fmradio_controller", "gpio", "gpio_7segment_output", "gpio_controller", "gpio_reader", "gpio_sentry_safe", "gpio_timelapse", "gpioreader2", "gps_nmea", "hc_sr04", "i2ctools", "lightmeter", "logic_analyzer", "lora_terminal", "magspoof", "memsic_2125", "mh_z19", "nrf24_batch", "nrf24_mouse_jacker", "nrf24_mouse_jacker_ms", "nrf24_scanner", "nrf24_sniffer", "nrf24_sniffer_ms", "nrf24channelscanner", "pokemon", "rad_sens", "rcwl_0516", "sd_spi_app", "servotester", "servotester2", "signal_generator", "spi_mem_manager", "stepcounter", "swd_probe", "uart_terminal", "ublox", "uhf_rfid", "unitemp", "usping", "vgm_air_mouse", "video_game_module_tool", "wch_swio_flasher", "wiegand_reader", "wifi_map", "wifi_scanner", "wii_ec_anal", "wire_tester", "ws2812b_tester_app"], "Games": ["4inrow", "air_arkanoid", "air_labyrinth", "arkanoid", "asteroids", "blackjack", "bomberduck", "chess", "chess_clock", "citybloxx", "color_guess", "dice_app", "doom", "dvd_bounce", "etch", "flappy_bird", "flipper_pong", "game15", "game_2048", "game_vexed", "gameoflife", "hangman", "heap_defence", "jetpack_joyride", "mandelbrotset", "minesweeper_redux", "montyhall", "nupogodi", "paint", "paper_plane", "racegame", "racso_sokoban", "racso_ultimate_tic_tac_toe", "racso_zero", "reaction", "reversi", "roots_of_life", "rubiks_cube_scrambler", "schip", "scorched_tanks", "secret_toggle", "simon_says", "slotmachine", "snake", "snake20", "solitaire", "sudoku", "t_rex_runner", "tama_p1", "tanks", "tarot", "tetris", "tictactoe", "videopoker", "yatzee", "zombiez"], "Infrared": ["flip_rob", "flipper_xremote", "infrared", "ir_intervalometer", "ir_remote", "ir_scope", "xbox_controller"], "Media": ["bpm_tapper", "c_book", "crypto_dict", "flizzer_tracker", "metronome", "morse_code", "music_beeper", "music_player", "ocarina", "text2sam", "tuning_fork", "usb_midi", "video_player", "wav_player", "zero_tracker"], "NFC": ["mfc_editor", "mfkey", "mifare_fuzzer", "mifare_nested", "nfc", "nfc_magic", "nfc_maker", "nfc_playlist", "picopass", "seader", "vb_migrate"], "RFID": ["flipper_rfidbeacon", "fuzzer_rfid", "key_generator", "lfrfid", "t5577_multiwriter"], "Sub-GHz": ["esubghz_chat", "meal_pager", "pocsag_pager", "protoview", "rolling_flaws", "shapshup", "spectrum_analyzer", "subghz_bruteforcer", "subghz_playlist", "subghz_remote", "tpms", "weather_station"], "Tools": ["analog_clock", "bad_kb", "barcode_app", "brainfuck", "caesar_cipher", "calculator", "calendar", "clock", "cntdown_tim", "counter", "dcf77", "dcf77_clock_sync", "dtmf_dolphin", "flipbip", "flipp_pomodoro", "flipper_chronometer", "hex_editor", "hex_viewer", "multi_converter", "multi_counter", "nfc_rfid_detector", "nightstand", "passgen", "pomodoro_timer", "programmercalc", "qrcode", "quac", "resistors", "text_viewer", "tone_gen", "totp"], "USB": ["bad_usb", "hid_usb", "hidtransfer", "mass_storage", "u2f", "usb_ccb", "usb_hid_autofire"], "iButton": ["fuzzer_ibtn", "ibutton"]}}, "Official": {"categories": {"source-OLDER": ["Nrf24_Scanner", "orgasmotron"]}}, "UberGuidoZ": {"categories": {"NeRD_Command_Flipper": ["nerd_eacs"], "gpio_logic_analyzer": ["gpio_logic_analyzer"], "smart_meter_monitor": ["smart_meter_monitor"]}}}}, "totals": {"apps": 1539, "momentum_apps": 258}}</script>
+<script>
+"use strict";
+const M = JSON.parse(document.getElementById('manifest').textContent);
+const $=(s,r=document)=>r.querySelector(s);
+const el=(t,c,txt)=>{const e=document.createElement(t); if(c)e.className=c; if(txt!=null)e.textContent=txt; return e;};
+
+/* ---------- descriptions ---------- */
+const DATA_META = {
+  infrared:{icon:'📺',title:'Infrared',desc:'Universal remote libraries. Point the Flipper at a device and send these codes from the Infrared app to control TVs, air-con, audio gear, projectors and fans.'},
+  subghz:{icon:'📡',title:'Sub-GHz',desc:'Saved sub-GHz radio captures (300–928 MHz) for garage doors, gates, doorbells, remote outlets and more. Replay from Sub-GHz → Saved. Only use on your own equipment.'},
+  nfc:{icon:'💳',title:'NFC',desc:'Saved 13.56 MHz NFC tags and cards. Read, save and (where allowed) emulate them from the NFC app.'},
+  badusb:{icon:'⌨️',title:'Bad USB',desc:'Keystroke-injection scripts (DuckyScript-style). With the Flipper plugged into a computer as a USB keyboard, the Bad USB app types them automatically. For authorised testing only.'},
+  music:{icon:'🎵',title:'Music Player',desc:'RTTTL ringtones and song files. Play them through the Music Player app (also drives the built-in speaker / CC1101).'},
+  unirf:{icon:'🎛️',title:'UniRF Remix',desc:'Playlists that map the Flipper’s direction pad to specific .sub files, so one screen fires several saved sub-GHz signals.'},
+  esp_flasher:{icon:'📶',title:'ESP Flasher (WiFi Dev Board)',desc:'Ready-to-flash ESP32 firmware for your WiFi Dev Board. Open the ESP Flasher app, pick the .bin for your board and flash it — no computer needed.'}
+};
+const CAT_DESC = {
+  'Games':'Games and toys for the Flipper screen.',
+  'GPIO':'Tools that use the GPIO pins — sensors, logic, hardware add-ons and the WiFi/ESP board.',
+  'NFC':'Extra NFC tools: magic-card writers, key recovery, card readers and emulators.',
+  'Sub-GHz':'Extra sub-GHz tools: brute-forcers, decoders, custom transmitters.',
+  'Infrared':'Infrared tools beyond the stock remote app.',
+  'RFID':'125 kHz RFID tools for low-frequency fobs and cards.',
+  'iButton':'Dallas iButton / 1-Wire contact-key tools.',
+  'Bluetooth':'Bluetooth utilities.',
+  'Media':'Screensavers, art, audio and visual odds and ends.',
+  'Tools':'General utilities — clocks, calculators, converters, counters.',
+  'USB':'USB tricks and HID tools.',
+  'Scripts':'Script-based apps.',
+  'assets':'Built-in Momentum system apps (settings, desktop, passport…). Normally installed already.'
+};
+const APP_DESC = {
+  'wifi_marauder':'WiFi attack/recon suite for the ESP32 dev board (scan, deauth, sniff).',
+  'esp_flasher':'Flash ESP32 firmware (Marauder, Evil Portal…) to the WiFi board from the Flipper.',
+  'evil_portal':'Serve a captive “evil portal” page from the WiFi board.',
+  'flipper_authenticator':'TOTP 2-factor code generator (like Google Authenticator).',
+  'totp':'TOTP 2-factor authentication code generator.',
+  'subghz_bruteforcer':'Brute-forces common fixed-code sub-GHz remotes (gates, barriers).',
+  'subbrute':'Sub-GHz brute-force tool for fixed-code remotes.',
+  'nfc_magic':'Write to “magic” (changeable-UID) NFC cards.',
+  'mfkey':'Recover MIFARE Classic keys from captured nonces.',
+  'mfkey32':'Recover MIFARE Classic keys (mfkey32 attack).',
+  'picopass':'Read/write HID iClass / Picopass 13.56 MHz cards.',
+  'metroflip':'Read transit cards (metro/transport ticketing).',
+  'seader':'Read HID iClass SE / SEOS credentials via the SAM module.',
+  'ir_remote':'Map .ir buttons onto a custom on-screen remote layout.',
+  'unirf':'Fire several saved sub-GHz signals from one screen (UniRF Remix).',
+  'nrf24scan':'Scan for nRF24 2.4 GHz devices (wireless keyboards/mice).',
+  'nrf24batch':'Batch read/write nRF24 radios.',
+  'mousejack':'Exploit vulnerable 2.4 GHz wireless mice/keyboards (nRF24).',
+  'gps':'Show GPS position/time using a module on the GPIO pins.',
+  'subghz_gps':'Tag sub-GHz captures with GPS location.',
+  'barcode_gen':'Generate and display barcodes.',
+  'qrcode':'Display a QR code on the screen.',
+  'pomodoro':'Pomodoro focus timer.',
+  'clock':'On-screen clock app.',
+  'calculator':'Basic calculator.',
+  'weather_station':'Receive and show readings from 433 MHz weather sensors.',
+  'protoview':'Live view/decoder of sub-GHz protocol data.',
+  'wardriver':'Log WiFi/Bluetooth access points with location (recon).',
+  'flipp_pomodoro':'Pomodoro focus timer.',
+  'spectrum_analyzer':'Sub-GHz spectrum analyser — see which frequencies are busy.',
+  'tetris':'Tetris clone.',
+  'snake_game':'Snake game.',
+  'doom':'DOOM-style game.',
+  'dvd_screensaver':'Bouncing-logo screensaver.',
+  'bad_kb':'Bad USB over Bluetooth (BadKB).',
+  'hid_usb':'Act as a USB human-interface device.'
+};
+function appDesc(name, cat){
+  const k=name.toLowerCase();
+  if(APP_DESC[k]) return APP_DESC[k];
+  for(const key in APP_DESC){ if(k.includes(key)) return APP_DESC[key]; }
+  return CAT_DESC[cat]||'';
+}
+function pretty(name){ return name.replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b\w/g,c=>c.toUpperCase()); }
+
+/* ---------- build index for search ---------- */
+const INDEX=[]; // {type, label, cat, view, desc}
+function reg(type,label,cat,view,desc){ INDEX.push({type,label:label||'',cat:cat||'',view,desc:desc||'',l:(label+' '+(cat||'')+' '+(desc||'')).toLowerCase()}); }
+
+/* ---------- stats ---------- */
+(function(){
+  const s=$('#stats');
+  const d=M.data;
+  const items=[
+    ['Apps',M.totals.apps],
+    ['Momentum apps',M.totals.momentum_apps],
+    ['Sub-GHz files',d.subghz.total],
+    ['Sub-GHz categories',d.subghz.categories.length],
+    ['BadUSB scripts',d.badusb.total],
+    ['Music tones',d.music.total],
+    ['NFC tags',d.nfc.total]
+  ];
+  items.forEach(([lab,n])=>{const b=el('div','stat'); b.appendChild(el('b',null,n.toLocaleString())); b.appendChild(el('span',null,lab)); s.appendChild(b);});
+})();
+
+/* ---------- data directory cards ---------- */
+function dataCard(key){
+  const meta=DATA_META[key]; const d=M.data[key];
+  const card=el('div','card'); card.dataset.search=1;
+  card.appendChild(Object.assign(el('div','ic'),{textContent:meta.icon}));
+  const h=el('h3',null,meta.title); card.appendChild(h);
+  // count line
+  let cntTxt='';
+  if(key==='subghz') cntTxt=`${d.total.toLocaleString()} signals · ${d.categories.length} categories · ${d.playlists} playlists`;
+  else if(key==='infrared') cntTxt=`${d.libraries.length} libraries · ${d.ir_remote_maps} remote maps`;
+  else if(key==='nfc') cntTxt=`${d.total} tags`;
+  else if(key==='badusb') cntTxt=`${d.total} scripts · ${d.collections.length} collections`;
+  else if(key==='music') cntTxt=`${d.total.toLocaleString()} tones`;
+  else if(key==='unirf') cntTxt=`${d.total} playlists`;
+  else if(key==='esp_flasher') cntTxt=`${d.firmware.length} firmware images`;
+  card.appendChild(el('div','cnt',cntTxt));
+  card.appendChild(el('p',null,meta.desc));
+  // tags: subfolders
+  const tags=el('div','tags');
+  let subs=[];
+  if(key==='subghz') subs=d.categories.map(c=>c.name);
+  else if(key==='badusb') subs=d.collections.map(c=>c.name);
+  else if(key==='music') subs=d.groups.map(c=>c.name);
+  else if(key==='esp_flasher') subs=d.firmware.map(f=>f.split('/')[0]).filter((v,i,a)=>a.indexOf(v)===i);
+  else if(key==='infrared') subs=d.libraries.map(f=>f.replace(/\.ir$/,''));
+  subs.slice(0,14).forEach(t=>tags.appendChild(el('span','pill',t.replace(/_/g,' '))));
+  if(subs.length>14) tags.appendChild(el('span','pill','+'+(subs.length-14)+' more'));
+  card.appendChild(tags);
+  reg('data',meta.title,subs.join(' '),'directory',meta.desc);
+  return card;
+}
+(function(){
+  const g=$('#datagrid');
+  ['infrared','subghz','nfc','badusb','music','unirf','esp_flasher'].forEach(k=>g.appendChild(dataCard(k)));
+})();
+
+/* ---------- apps view ---------- */
+function appItem(name,cat){
+  const it=el('div','appitem'); it.dataset.search=1;
+  it.appendChild(el('div','n',pretty(name)));
+  const d=appDesc(name,cat);
+  if(d) it.appendChild(el('div','d',d));
+  it.dataset.q=(pretty(name)+' '+name+' '+cat+' '+d).toLowerCase();
+  reg('app',pretty(name),cat,'apps',d);
+  return it;
+}
+function group(title,countLabel,buildBody,open){
+  const det=el('details','grp'); if(open)det.open=true;
+  const sum=el('summary'); sum.appendChild(el('span',null,title)); sum.appendChild(el('span','c',countLabel)); det.appendChild(sum);
+  const body=el('div','body'); buildBody(body); det.appendChild(body);
+  return det;
+}
+(function(){
+  const root=$('#appsroot');
+  // Momentum
+  root.appendChild(el('h2','sec','Momentum apps (reliable — mntm-012)')).appendChild(el('span','line'));
+  const mom=M.apps.momentum;
+  Object.keys(mom).forEach(cat=>{
+    const apps=mom[cat]; if(!apps.length)return;
+    root.appendChild(group(cat, apps.length+' apps', body=>{
+      if(CAT_DESC[cat]) body.appendChild(Object.assign(el('div','muted'),{textContent:CAT_DESC[cat],style:'margin-bottom:10px'}));
+      const list=el('div','applist'); apps.forEach(a=>list.appendChild(appItem(a,cat))); body.appendChild(list);
+    }, cat==='GPIO'));
+  });
+  // UberGuidoZ
+  root.appendChild(el('h2','sec','UberGuidoZ collection (may need matching firmware)')).appendChild(el('span','line'));
+  const ug=M.apps.uberguidoz;
+  Object.keys(ug).forEach(dist=>{
+    const e=ug[dist]; const cats=e.categories||{}; const direct=e.apps||[];
+    const total=Object.values(cats).reduce((s,a)=>s+a.length,0)+direct.length; if(!total)return;
+    root.appendChild(group(dist, total+' apps', body=>{
+      Object.keys(cats).forEach(cat=>{
+        body.appendChild(Object.assign(el('div','n'),{textContent:cat,style:'margin:8px 0 6px;color:var(--orange2)'}));
+        const list=el('div','applist'); cats[cat].forEach(a=>list.appendChild(appItem(a,cat))); body.appendChild(list);
+      });
+      if(direct.length){const list=el('div','applist'); direct.forEach(a=>list.appendChild(appItem(a,dist))); body.appendChild(list);}
+    }, false));
+  });
+})();
+
+/* ---------- tutorials ---------- */
+function flScreen(lines, accent){
+  // stylised flipper screen svg
+  const a=accent||'#ff8200';
+  let ty=26; const body=lines.map(l=>{const t=`<text x="12" y="${ty}" fill="#1a1a1a" font-family="monospace" font-size="11">${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`; ty+=16; return t;}).join('');
+  return `<svg class="screen" viewBox="0 0 150 96" width="150" height="96" role="img">
+    <rect x="0" y="0" width="150" height="96" rx="8" fill="#13161b" stroke="#2a2f38"/>
+    <rect x="6" y="6" width="138" height="84" rx="4" fill="#ff9a1f"/>
+    <rect x="6" y="6" width="138" height="16" rx="4" fill="${a}"/>
+    <text x="12" y="18" fill="#1a1200" font-family="monospace" font-size="11" font-weight="bold">${(lines.title||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>
+    ${body}
+  </svg>`;
+}
+const TUTS=[
+  {id:'garage',title:'Copy & replay a garage door remote',why:'Capture a fixed-code garage/gate remote and play it back from the Flipper. Only do this with your own remote.',
+   steps:[
+     {s:['Sub-GHz','> Read'],t:'<b>Open Sub-GHz → Read.</b> It listens on the default 433.92 MHz (the most common garage frequency). If nothing shows, use <b>Read RAW</b> or change frequency in config.'},
+     {s:['Reading…','433.92'],t:'<b>Hold your remote’s button</b> a few cm from the Flipper and press. When it decodes you’ll see the protocol (e.g. Princeton, CAME, NICE) and the key.'},
+     {s:['Princeton','Save?'],t:'<b>Save it</b> and give it a name (e.g. “Garage”). It’s stored in <code>subghz/</code>, exactly the folder in this pack.'},
+     {s:['Saved','> Send'],t:'<b>To replay:</b> Sub-GHz → Saved → pick it → <b>Send</b>. The Flipper transmits the same signal, opening the door.'},
+   ],
+   legal:'Rolling-code remotes (most cars, newer garages) change the code each press and cannot simply be replayed. Fixed-code remotes can. Only use on gates/doors you own or are authorised to operate.'},
+  {id:'ir',title:'Make a universal TV/AC remote',why:'Use the bundled IR libraries, or learn a single button, to control AV gear.',
+   steps:[
+     {s:['Infrared','Universal'],t:'<b>Infrared → Universal Remotes</b> gives ready-made TV/AC/audio/projector controls that brute-force common brands. Great first try.'},
+     {s:['Learn New','Remote'],t:'<b>To copy your own remote:</b> Infrared → Learn New Remote. Point your remote at the top of the Flipper and press a button.'},
+     {s:['Press btn','Captured'],t:'<b>Name the button</b> (e.g. Power, Vol+). Repeat for each button; they’re saved together as one <code>.ir</code> remote in <code>infrared/</code>.'},
+     {s:['Saved IR','> Send'],t:'<b>Use it:</b> open the saved remote and tap a button to transmit. The libraries in this pack (tv.ir, ac.ir…) work the same way.'},
+   ]},
+  {id:'nfc',title:'Read & save an NFC tag',why:'Back up a 13.56 MHz tag or access card you own.',
+   steps:[
+     {s:['NFC','> Read'],t:'<b>NFC → Read.</b> Place the tag flat on the back of the Flipper.'},
+     {s:['Reading','MIFARE'],t:'It shows the card type (e.g. MIFARE Classic, NTAG). Some secure cards are read-protected — that’s expected.'},
+     {s:['Save','name…'],t:'<b>Save</b> it; the <code>.nfc</code> file lands in <code>nfc/</code>. You can later <b>Emulate</b> simple tags from Saved.'},
+     {s:['Tools','mfkey'],t:'For MIFARE Classic you may need keys — the <b>mfkey</b> app (in the Apps pack) recovers them from a reader you control.'},
+   ],
+   legal:'Cloning or emulating access cards you don’t own may be illegal. Keep to your own tags.'},
+  {id:'badusb',title:'Run a Bad USB script',why:'The Flipper pretends to be a keyboard and types a script into a computer. Authorised testing only.',
+   steps:[
+     {s:['Bad USB','browse'],t:'<b>Open the Bad USB app</b> and browse to a <code>.txt</code> script in <code>badusb/</code> (e.g. a demo that opens Notepad).'},
+     {s:['Script','USB only'],t:'<b>Plug the Flipper into the target computer</b> with a USB-C cable. It enumerates as a keyboard.'},
+     {s:['Ready','> Run'],t:'<b>Press Run.</b> The Flipper types the keystrokes at machine speed. Watch it execute on the computer.'},
+     {s:['Done'],t:'Read the script first so you know exactly what it does. Only run on computers you’re allowed to test.'},
+   ],
+   legal:'Bad USB can run real commands on a computer. Use only on machines you own or are explicitly authorised to test.'},
+  {id:'marauder',title:'Flash Marauder to your WiFi Dev Board',why:'Put WiFi-pentest firmware on the ESP32 board using the on-Flipper flasher — no PC.',
+   steps:[
+     {s:['Attach','board'],t:'<b>Plug the WiFi Dev Board</b> onto the Flipper’s GPIO header.'},
+     {s:['ESP Flasher','Manual'],t:'<b>Open the ESP Flasher app</b> (in the Apps pack) → Manual flash. The firmware <code>.bin</code> files are in <code>apps_data/esp_flasher/</code>.'},
+     {s:['Pick .bin','WROOM'],t:'<b>Choose the image for your board</b> — e.g. “Marauder WROOM”. Set bootloader/part/firmware if prompted (the app pre-fills for known builds).'},
+     {s:['Flashing','100%'],t:'<b>Flash.</b> When done, open the <b>WiFi Marauder</b> app to scan/monitor. Use only on your own networks.'},
+   ],
+   legal:'WiFi attack tools are for authorised testing of your own networks only.'},
+];
+(function(){
+  const nav=$('#tutnav'), root=$('#tutroot');
+  TUTS.forEach(tt=>{
+    const p=el('span','pill linky',tt.title); p.onclick=()=>{document.getElementById('tut-'+tt.id).scrollIntoView({behavior:'smooth',block:'start'});}; nav.appendChild(p);
+    const box=el('div','tut'); box.id='tut-'+tt.id; box.dataset.search=1;
+    box.appendChild(el('h3',null,tt.title));
+    box.appendChild(el('p','why',tt.why));
+    const steps=el('div','steps');
+    tt.steps.forEach((st,i)=>{
+      const row=el('div','step');
+      const sc=el('div'); const lines=st.s.slice(); lines.title=lines.shift(); sc.innerHTML='<div class="num">'+(i+1)+'</div>'+flScreen(lines);
+      row.appendChild(sc);
+      const tx=el('div','txt'); tx.innerHTML=st.t; row.appendChild(tx);
+      steps.appendChild(row);
+    });
+    box.appendChild(steps);
+    if(tt.legal) box.appendChild(el('div','legal','⚠️ '+tt.legal));
+    box.dataset.q=(tt.title+' '+tt.why+' '+tt.steps.map(s=>s.t).join(' ')).toLowerCase();
+    root.appendChild(box);
+    reg('tutorial',tt.title,'',' tutorials',tt.why);
+  });
+})();
+
+/* ---------- about ---------- */
+(function(){
+  const b=$('#aboutbody');
+  const facts=[
+    '<b>Momentum SD layout.</b> Every file sits in the folder its app reads from: <code>infrared/ subghz/ nfc/ badusb/ music_player/ unirf/ apps/ apps_data/</code>. Folders inside become sub-menus on the device.',
+    '<b>Two app sets.</b> The 258 Momentum apps are built for mntm-012 and should “just work”. The UberGuidoZ apps were built for Unleashed/RogueMaster — some load on Momentum, some show an API-mismatch error (harmless); delete folders that error out.',
+    '<b>Match your firmware.</b> Compiled apps (.fap) are tied to a firmware version. If yours isn’t mntm-012, use the in-device App Catalog or ask for the matching release.',
+    '<b>Download.</b> The apps pack is the button at the top; the data pack (IR/Sub-GHz/NFC/BadUSB/music) is in your project files.'
+  ];
+  facts.forEach(f=>{const r=el('div','step'); const t=el('div','txt'); t.innerHTML=f; r.appendChild(el('div')); r.appendChild(t); b.appendChild(r);});
+})();
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  $('#view-'+t.dataset.view).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ---------- search ---------- */
+const q=$('#q');
+q.addEventListener('input',()=>{
+  const term=q.value.trim().toLowerCase();
+  const on=term.length>0;
+  // filter data cards
+  let anyData=false;
+  document.querySelectorAll('#datagrid .card').forEach(c=>{
+    const hit=!on|| (c.textContent.toLowerCase().includes(term));
+    c.style.display=hit?'':'none'; if(hit&&on)anyData=true;
+  });
+  // filter app items + groups
+  document.querySelectorAll('#appsroot .appitem').forEach(it=>{
+    const hit=!on||it.dataset.q.includes(term); it.style.display=hit?'':'none';
+  });
+  document.querySelectorAll('#appsroot details.grp').forEach(d=>{
+    const vis=d.querySelectorAll('.appitem:not([style*="none"])').length;
+    d.style.display=(!on||vis>0)?'':'none'; if(on&&vis>0)d.open=true; if(!on)d.open=d.dataset.wasopen==='1';
+  });
+  // filter tutorials
+  document.querySelectorAll('#tutroot .tut').forEach(tt=>{
+    const hit=!on||tt.dataset.q.includes(term); tt.style.display=hit?'':'none';
+  });
+  // when searching, reveal all views so results aren't hidden behind a tab
+  if(on){ document.querySelectorAll('.view').forEach(v=>v.classList.add('active')); }
+  else { document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); $('#view-'+document.querySelector('.tab.active').dataset.view).classList.add('active'); }
+});
+document.querySelectorAll('#appsroot details.grp').forEach(d=>d.dataset.wasopen=d.open?'1':'0');
+</script>
+</body>
+</html>
